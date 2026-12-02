@@ -2,7 +2,7 @@ name: Finisher renderer recovery
 
 on:
   pull_request:
-    branches: [claude/vf-one-timeline-rs334-20261016]
+    branches: [claude/vf-one-timeline-rs334-20261016, codex/video-finisher-render-recovery-20261027]
   push:
     branches: [codex/video-finisher-render-recovery-20261027]
 
@@ -22,3 +22,5 @@ jobs:
         run: node --experimental-strip-types --test apps/web/src/services/renderer/compositor/__tests__/renderer-failure.test.mjs apps/web/src/kartel/__tests__/video-finisher-render-recovery.test.mjs
       - name: Existing retained-media and bridge protocol regressions
         run: bun test apps/web/src/kartel/__tests__/video-finisher-media-retained.test.ts apps/web/src/kartel/__tests__/video-finisher-protocol.test.ts
+      - name: Exact audio transfer and capability compatibility
+        run: node --experimental-strip-types --test apps/web/src/kartel/__tests__/video-finisher-private-audio.test.mjs apps/web/src/kartel/__tests__/video-finisher-take-fit.test.mjs
