@@ -62,7 +62,7 @@ import { createProjectLoadQueue, createProjectMediaForHost, requireProjectMedia 
 import { clearKartelClipFrames } from "./video-finisher-clip-thumbnail";
 import { kartelLayoutState, normalizedKartelTheme, normalizedKartelTransport } from "./video-finisher-studio-look";
 import { useKartelLayout } from "./video-finisher-layout";
-import { applyKartelTimelineEdits, normalizedTimelineEdits } from "./video-finisher-timeline-edits";
+import { applyKartelTimelineEdits, kartelLaneMix, normalizedTimelineEdits } from "./video-finisher-timeline-edits";
 import type { Command, CommandResult } from "@/commands/base-command";
 import { canJoinPieces, joinedPiece } from "./video-finisher-join";
 import { soundtrackTracks } from "./video-finisher-soundtrack";
@@ -423,6 +423,8 @@ export function videoFinisherSourceLayout({ tracks, sourceMediaId }: { tracks: r
 		clips: tracks.flatMap((track) => track.elements
 			.filter((element) => sourceMediaId !== null && element.type === "video" && element.mediaId === sourceMediaId)
 			.map((element) => selectionCoordinates({ element, sourceMediaId }))),
+		// RS-1060: each separated lane's level, mute and fades, for Studio's lane bar.
+		lanes: kartelLaneMix(tracks),
 	};
 }
 

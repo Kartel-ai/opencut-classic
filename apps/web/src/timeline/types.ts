@@ -33,6 +33,8 @@ interface BaseTrack {
 	name: string;
 	// Keep Solo's original mix with the project so reload and Undo restore it exactly.
 	kartelSolo?: { originalMuted: boolean; selected: boolean };
+	// RS-1060: the seconds of the fade Studio put on this track's first and last clip.
+	kartelFade?: { in: number; out: number };
 }
 
 export interface VideoTrack extends BaseTrack {
