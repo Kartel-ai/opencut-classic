@@ -346,7 +346,7 @@ describe("breakdown source and timeline coordinates", () => {
 	test("maps source cuts through a move, trim and speed change without splitting removed frames", () => {
 		expect(breakdownSourceRange(piece)).toEqual({ startSeconds: 6, endSeconds: 14 });
     const track = { id: "main", name: "Main", type: "video" as const, muted: false, hidden: false, elements: [piece, { ...piece, id: "replacement", mediaId: "other" }] };
-		expect(videoFinisherSourceLayout({ tracks: [track], sourceMediaId: "source-1" })).toEqual({ durationSeconds: 24, clips: [{ clipId: "piece-1", startSeconds: 20, endSeconds: 24, sourceStartSeconds: 6, sourceEndSeconds: 14 }] });
+		expect(videoFinisherSourceLayout({ tracks: [track], sourceMediaId: "source-1" })).toEqual({ durationSeconds: 24, clips: [{ clipId: "piece-1", startSeconds: 20, endSeconds: 24, sourceStartSeconds: 6, sourceEndSeconds: 14 }], lanes: [] });
 		expect(videoFinisherSourceLayout({ tracks: [track], sourceMediaId: null }).clips).toEqual([]);
 		expect(breakdownCutTimelineSeconds({ element: piece, sourceSeconds: 10 })).toBe(22);
 		expect(breakdownSourceAtTimeline({ element: piece, timelineSeconds: 22 })).toBe(10);
