@@ -148,12 +148,11 @@ export type RepairInsertion = {
 		assetId: string;
 		versionId: string;
 		name: string;
-		src: string;
 		mimeType: string;
 		byteSize: number;
 		sha256: string;
 		durationSeconds: number;
-	};
+	} & ({ src: string; file?: never } | { file: Blob; src?: never });
 };
 
 export function repairMediaId(operationId: string): string {
@@ -208,7 +207,7 @@ export function repairPreviewUpdate({
 
 export type RepairCandidate = RepairInsertion["candidate"];
 
-// One exact Studio media candidate: Asset Library identity, a transport URL, and the bytes'
+// One exact Studio media candidate: Asset Library identity, a URL or private audio Blob, and the bytes'
 // declared MIME, size, and checksum that the editor re-verifies before import.
 export function normalizedCandidate({ value, expectedMIME }: {
 	value: unknown;
@@ -225,15 +224,24 @@ export function normalizedCandidate({ value, expectedMIME }: {
 		typeof candidate.assetId !== "string" || candidate.assetId.length < 1 || candidate.assetId.length > 160 ||
 		typeof candidate.versionId !== "string" || candidate.versionId.length < 1 || candidate.versionId.length > 160 ||
 		typeof candidate.name !== "string" || candidate.name.trim().length < 1 || candidate.name.length > 255 ||
-		typeof candidate.src !== "string" ||
 		typeof candidate.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(candidate.sha256) ||
 		(Array.isArray(expectedMIME) ? !expectedMIME.includes(mimeType) : mimeType !== expectedMIME)
 	) return null;
+	const { src, file } = candidate;
+	let transport: { src: string } | { file: Blob };
+	if (file === undefined && typeof src === "string") {
+		transport = { src };
+	} else if (src === undefined && file instanceof Blob && mimeType.startsWith("audio/") &&
+		file.type === mimeType && file.size === byteSize) {
+		transport = { file };
+	} else {
+		return null;
+	}
 	return {
 		assetId: candidate.assetId,
 		versionId: candidate.versionId,
 		name: candidate.name.trim(),
-		src: candidate.src,
+		...transport,
 		mimeType,
 		byteSize,
 		sha256: candidate.sha256,
@@ -677,11 +685,10 @@ function safeCandidateName({ name, mimeType }: { name: string; mimeType: string 
 	return value.toLowerCase().endsWith(extension) ? value : `${value || "repair-candidate"}${extension}`;
 }
 
-async function repairCandidateFile(insertion: { candidate: RepairCandidate }): Promise<File> {
-	const candidate = insertion.candidate;
+async function fetchRepairCandidate(src: string): Promise<Blob> {
 	let url: URL;
 	try {
-		url = new URL(candidate.src);
+		url = new URL(src);
 	} catch {
 		throw new Error("Studio provided an invalid repair-candidate transport.");
 	}
@@ -691,7 +698,11 @@ async function repairCandidateFile(insertion: { candidate: RepairCandidate }): P
 	}
 	const response = await fetch(url, { credentials: "omit", redirect: "error" });
 	if (!response.ok) throw new Error("The authorized repair candidate could not be loaded.");
-	const blob = await response.blob();
+	return response.blob();
+}
+
+async function repairCandidateFile({ candidate }: { candidate: RepairCandidate }): Promise<File> {
+	const blob = candidate.file ?? await fetchRepairCandidate(candidate.src);
 	if (blob.type !== candidate.mimeType || blob.size !== candidate.byteSize || await sha256Hex(blob) !== candidate.sha256) {
 		throw new Error("The repair candidate failed its exact media identity check.");
 	}
